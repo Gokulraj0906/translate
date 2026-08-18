@@ -1,0 +1,16 @@
+services:
+  translator:
+    build: .
+    container_name: translator
+
+    ports:
+      - "8000:8000"
+
+    env_file:
+      - .env
+
+    volumes:
+      - hf-cache:/app/hf-cache
+
+volumes:
+  hf-cache:
