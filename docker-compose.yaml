@@ -1,16 +1,30 @@
 services:
-  translator:
-    build: .
-    container_name: translator
-
+  indic-translate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: indic-translate
+    restart: unless-stopped
     ports:
-      - "8000:8000"
-
-    env_file:
-      - .env
-
+      - "18080:8000"
+    environment:
+      - MODEL_NAME=ai4bharat/indictrans2-en-indic-dist-200M
+      # Required: get this from https://huggingface.co/settings/tokens after
+      # requesting access to the model (see README "One-time setup").
+      - HF_TOKEN=${HF_TOKEN}
     volumes:
-      - hf-cache:/app/hf-cache
+      # Persists the downloaded model (~950MB) across container restarts.
+      - indic-translate-model-cache:/app/hf-cache
+      # Persists translated strings across restarts - avoids re-translating
+      # the same status labels/menu names every time the container restarts.
+      - indic-translate-response-cache:/app/cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 120s  # model load + first-run download can take a while
 
 volumes:
-  hf-cache:
+  indic-translate-model-cache:
+  indic-translate-response-cache:
